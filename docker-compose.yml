@@ -21,7 +21,7 @@ services:
     networks:
       - dokploy
 
-  web:
+  site:
     build:
       context: .
     depends_on:

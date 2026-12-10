@@ -11,8 +11,8 @@ checks only the service hosts listed in `config.yml`.
    The Tailscale node needs permission to reach the configured service hosts.
 3. Ensure the Dokploy proxy network exists (defaults to `dokploy-network`).
    Set `DOKPLOY_NETWORK_NAME` if Dokploy uses a different network name.
-4. Configure the public domain in Dokploy to route to the `tailscale` service
-   on port `80`.
+4. Configure the public domain in Dokploy to route to the `site` service on
+   port `80`.
 
 The web container shares the Tailscale sidecar's network namespace so PHP can
 resolve tailnet DNS and check internal services. The public homepage still
