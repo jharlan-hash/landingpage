@@ -28,7 +28,7 @@ params:
 
   listLS: true
   exitLocation: "about:blank"
-  startxLocation: "https://files.jacksovern.xyz"
+  startxLocation: "https://files.lan.jacksovern.xyz"
   greetingbannercolor: green
   greetingbanner: |
     .            |\      _,,,---,,_
@@ -56,11 +56,7 @@ params:
     reticulating splines ... OK
     ......................
     bringing up services:
-      [OK] books.jacksovern.xyz
-      [OK] files.jacksovern.xyz
-      [OK] torrent.jacksovern.xyz
-      [OK] wiki.jacksovern.xyz
-      [OK] yt.jacksovern.xyz
+      [OK] lan.jacksovern.xyz
     ......................
 
   whois:
@@ -83,11 +79,80 @@ params:
     title: "self-hosted services"
     titleColor: cyan
     content: |
-        books.jacksovern.xyz   — audiobookshelf (audiobooks & podcasts)
-        files.jacksovern.xyz   — copyparty (file storage & sharing)
-        torrent.jacksovern.xyz — qBittorrent (they say you will own nothing and be happy... well, i own this)
-        yt.jacksovern.xyz      — because who trusts an online youtube downloader? 
-        wiki.jacksovern.xyz    — kiwix (offline wikipedia & more)
-
         no clouds were harmed in the making of this homelab.
     contentColor: white
+  publicServices:
+    - command: torrent
+      domain: torrent.jacksovern.xyz
+      url: "https://torrent.jacksovern.xyz"
+      writeup: "qBittorrent (they say you will own nothing and be happy... well, i own this)"
+    - command: learngen
+      domain: lan.jacksovern.xyz
+      url: "https://lan.jacksovern.xyz"
+      writeup: "LearnGen (practice being an NWS forecaster; the forecasts are graded, the storms thankfully aren't real)"
+  tailnetServices:
+    - command: status
+      domain: status.lan.jacksovern.xyz
+      url: "https://status.lan.jacksovern.xyz"
+      help: "uptime kuma"
+      writeup: "uptime kuma (the dashboard that tells me what's down while it's down)"
+    - command: files
+      domain: files.lan.jacksovern.xyz
+      url: "https://files.lan.jacksovern.xyz"
+      help: "copyparty file server"
+      writeup: "copyparty (file storage & sharing; files go in, who knows?)"
+    - command: dokploy
+      domain: dokploy.lan.jacksovern.xyz
+      url: "https://dokploy.lan.jacksovern.xyz"
+      help: "Dokploy"
+      writeup: "Dokploy (the control room for my containers; now with buttons)"
+    - command: books
+      domain: books.lan.jacksovern.xyz
+      url: "https://books.lan.jacksovern.xyz"
+      help: "audiobookshelf instance"
+      writeup: "audiobookshelf (audiobooks & podcasts, for when my eyes are off duty)"
+    - command: beszel
+      domain: beszel.lan.jacksovern.xyz
+      url: "https://beszel.lan.jacksovern.xyz"
+      help: "Beszel"
+      writeup: "Beszel (server stats, because graphs make downtime look intentional)"
+    - command: convert
+      domain: convert.lan.jacksovern.xyz
+      url: "https://convert.lan.jacksovern.xyz"
+      help: "ConvertX"
+      writeup: "ConvertX (file conversion without mailing my files to a stranger)"
+    - command: git
+      domain: git.lan.jacksovern.xyz
+      url: "https://git.lan.jacksovern.xyz"
+      help: "Forgejo instance"
+      writeup: "Forgejo (my git forge; git push, hope, repeat)"
+    - command: ha
+      domain: ha.lan.jacksovern.xyz
+      url: "https://ha.lan.jacksovern.xyz"
+      help: "Home Assistant"
+      writeup: "Home Assistant (smart home; allegedly)"
+    - command: learn
+      domain: learn.lan.jacksovern.xyz
+      url: "https://learn.lan.jacksovern.xyz"
+      help: "LearnGen"
+      writeup: "LearnGen (practice drawing NWS warning polygons against archived radar and environment data; no real storms required)"
+    - command: yt
+      domain: yt.lan.jacksovern.xyz
+      url: "https://yt.lan.jacksovern.xyz"
+      help: "MeTube instance"
+      writeup: "MeTube (self-hosted YouTube downloads; trust issues, now automated)"
+    - command: wiki
+      domain: wiki.lan.jacksovern.xyz
+      url: "https://wiki.lan.jacksovern.xyz"
+      help: "kiwix wiki instance (use wiki help to list subcommands)"
+      writeup: "Kiwix (offline Wikipedia & more; internet optional, opinions not)"
+    - command: sync
+      domain: sync.lan.jacksovern.xyz
+      url: "https://sync.lan.jacksovern.xyz"
+      help: "Syncthing"
+      writeup: "Syncthing (devices gossip directly instead of involving the cloud)"
+    - command: vault
+      domain: vault.lan.jacksovern.xyz
+      url: "https://vault.lan.jacksovern.xyz"
+      help: "Vaultwarden"
+      writeup: "Vaultwarden (a password vault; one more thing I have to back up)"
