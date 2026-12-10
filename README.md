@@ -14,9 +14,9 @@ checks only the service hosts listed in `config.yml`.
 4. Configure the public domain in Dokploy to route to the `site` service on
    port `80`.
 
-The web container shares the Tailscale sidecar's network namespace so PHP can
-resolve tailnet DNS and check internal services. The public homepage still
-routes through Dokploy's proxy. Do not commit the Tailscale auth key.
+The Tailscale sidecar provides a SOCKS5 proxy on a private Compose network.
+PHP uses it to resolve and check internal services; the web container remains
+attached to Dokploy's proxy network. Do not commit the Tailscale auth key.
 
 To build the image locally, run `docker compose build`. Running the full stack
 also requires a valid `TS_AUTHKEY`, `/dev/net/tun`, and the Dokploy proxy

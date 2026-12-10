@@ -30,7 +30,7 @@ if (!is_string($host) || !in_array($host, $allowedHosts, true)) {
 }
 
 $handle = curl_init('https://' . $host . '/');
-curl_setopt_array($handle, [
+$options = [
     CURLOPT_NOBODY => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CONNECTTIMEOUT => 3,
@@ -39,7 +39,19 @@ curl_setopt_array($handle, [
     CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
     CURLOPT_SSL_VERIFYPEER => true,
     CURLOPT_SSL_VERIFYHOST => 2,
-]);
+];
+
+if (str_ends_with($host, '.lan.jacksovern.xyz')) {
+    $proxy = getenv('TAILNET_SOCKS5_PROXY');
+    if ($proxy === false || $proxy === '') {
+        http_response_code(503);
+        echo json_encode(['status' => 0, 'error' => 'Tailnet proxy is not configured']);
+        exit;
+    }
+    $options[CURLOPT_PROXY] = $proxy;
+}
+
+curl_setopt_array($handle, $options);
 
 $result = curl_exec($handle);
 $statusCode = $result === false ? 0 : (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
