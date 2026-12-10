@@ -6,30 +6,31 @@ services:
       TS_AUTHKEY: ${TS_AUTHKEY:?Set TS_AUTHKEY in the Dokploy environment}
       TS_AUTH_ONCE: "true"
       TS_EXTRA_ARGS: --accept-dns=true
+      TS_SOCKS5_SERVER: ":1055"
       TS_HOSTNAME: landingpage
       TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "false"
+      TS_USERSPACE: "true"
     volumes:
       - tailscale-state:/var/lib/tailscale
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    cap_add:
-      - NET_ADMIN
     expose:
-      - "80"
+      - "1055"
     restart: unless-stopped
     networks:
-      - dokploy
+      - tailnet
 
   site:
     build:
       context: .
     depends_on:
       - tailscale
-    dns:
-      - 100.100.100.100
-    network_mode: service:tailscale
+    environment:
+      TAILNET_SOCKS5_PROXY: socks5h://tailscale:1055
+    expose:
+      - "80"
     restart: unless-stopped
+    networks:
+      - dokploy
+      - tailnet
 
 volumes:
   tailscale-state:
@@ -38,3 +39,4 @@ networks:
   dokploy:
     external: true
     name: ${DOKPLOY_NETWORK_NAME:-dokploy-network}
+  tailnet:
