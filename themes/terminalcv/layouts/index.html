@@ -32,12 +32,6 @@ jQuery(document).ready(function($) {
             ]
         },
         whois:   "list basic details",
-        files:   "copyparty file server",
-        wiki:    {
-            description: "kiwix wiki instance (use wiki help to list subcommands)",
-            args: ["help", "home", "arch", "voyage", "phys", "xkcd", "recipes", "stardew", "ifixit"]
-        },
-        books:   "audiobookshelf instance",
         torrent: "qbittorrent instance",
         {{ if .Site.Params.misc }}
             {{ .Site.Params.misc.commandName | default "other" }}: "{{.Site.Params.misc.title }}",
@@ -45,7 +39,69 @@ jQuery(document).ready(function($) {
         {{ if not .Site.Params.Source }}
             source: "shows details about template powering this website",
         {{ end }}
+        learngen: "LearnGen (public access)",
     };
+    var publicServices = {{ .Site.Params.publicServices | jsonify | safeJS }};
+    var tailnetServices = {{ .Site.Params.tailnetServices | jsonify | safeJS }};
+    function checkStatus(service) {
+        return $.ajax({
+            url: "check-status.php",
+            type: "GET",
+            data: { host: service.domain },
+            dataType: "json",
+            timeout: 5000
+        }).then(function(response) {
+            if (response.status >= 200 && response.status < 400) {
+                return "[ [[;green;]OK] ]";
+            }
+            return "[ [[;red;]ERROR] ]";
+        }, function() {
+            return "[ [[;red;]ERROR] ]";
+        });
+    }
+    var tailnetDetection = Promise.any(
+        tailnetServices.filter(function(service) {
+            return ["status", "files", "ha"].includes(service.command);
+        }).map(function(service) {
+            return new Promise(function(resolve, reject) {
+                var controller = new AbortController();
+                var timeout = setTimeout(function() {
+                    controller.abort();
+                    reject(new Error("Tailnet probe timed out"));
+                }, 3000);
+                fetch(service.url, {
+                    mode: "no-cors",
+                    cache: "no-store",
+                    signal: controller.signal
+                }).then(function() {
+                    clearTimeout(timeout);
+                    resolve(true);
+                }).catch(function(error) {
+                    clearTimeout(timeout);
+                    reject(error);
+                });
+            });
+        })
+    ).then(function() {
+        return true;
+    }).catch(function() {
+        return false;
+    });
+    tailnetDetection.then(function(available) {
+        if (!available) {
+            return;
+        }
+        tailnetServices.forEach(function(service) {
+            if (service.command === "wiki") {
+                commands.wiki = {
+                    description: service.help,
+                    args: ["help", "home", "arch", "voyage", "phys", "xkcd", "recipes", "stardew", "ifixit"]
+                };
+            } else {
+                commands[service.command] = service.help;
+            }
+        });
+    });
     function progressBar(number) {
         var barLength = Math.round(number / 10);
         var barFilled = Array(barLength + 1).join("&#9611;");
@@ -68,7 +124,8 @@ jQuery(document).ready(function($) {
         }
         return helpText
     }
-    var help = '\n[[b;white;]usage:]\n' +
+    function helpMessage() {
+        return '\n[[b;white;]usage:]\n' +
                 '\n <command>'.padEnd(17) + '- execute the command\n' +
                 ' less <command>'.padEnd(16) + '- use less to display the output\n\n' +
                 {{ if .Site.Params.blog.enabled }}
@@ -77,6 +134,7 @@ jQuery(document).ready(function($) {
                 {{ end }}
                 '\n[[b;white;]Available commands:]\n' +
                commandsHelp();
+    }
     var whois = [
         {{ with .Site.Params.whois.details }}
             '[[b;{{ .leftColor | default "grey" }};]Name:]          [[b;{{ .rightColor | default "grey" }};]{{ .name }}\n]' +
@@ -96,7 +154,7 @@ jQuery(document).ready(function($) {
     ];
     var misc = [
          {{ with .Site.Params.misc }}
-        '[[b;{{ .titleColor }};]{{ .title }}]\n' +
+        '[[b;{{ .titleColor }};]{{ .title }}]\n',
         '[[;{{ .contentColor }};]{{ .content }}]\n',
          {{ end }}
     ];
@@ -190,6 +248,47 @@ jQuery(document).ready(function($) {
                 }
             })();
         }
+        function openService(url) {
+            term.echo("loading ...");
+            loading();
+            setTimeout(function(){ window.open(url, "_blank") }, 700);
+        }
+        function openTailnetService(service, argument) {
+            if (service.command === "wiki") {
+                if (argument === "help") {
+                    term.echo("wiki: wiki [page]\n" +
+                              "    Open a Kiwix-served page.\n\n" +
+                              "    Arguments:\n" +
+                              "      arch      archlinux wiki\n" +
+                              "      home      main page of the wiki\n" +
+                              "      ifixit    ifixit wiki\n" +
+                              "      phys      libretexts physics library\n" +
+                              "      recipes   public domain recipes\n" +
+                              "      stardew   stardew valley wiki\n" +
+                              "      voyage    wikivoyage\n" +
+                              "      xkcd      xkcd comics\n");
+                    return;
+                }
+                var wikiPages = {
+                    home: "/",
+                    arch: "/viewer#archlinux_en_all_maxi_2026-04/Main_page",
+                    voyage: "/viewer#wikivoyage_en_all_maxi_2026-03/Wikivoyage%3AOffline_reader_Expedition/Home_page",
+                    phys: "/viewer#libretexts.org_en_phys_2026-01/index.html",
+                    xkcd: "/viewer#xkcd.com_en_all_2026-02/xkcd.com/",
+                    recipes: "/viewer#publicdomainrecipes.com_en_all_2026-02/publicdomainrecipes.com",
+                    stardew: "/viewer#stardewvalleywiki_en_all_2026-01/Stardew_Valley_Wiki",
+                    ifixit: "/viewer#ifixit_en_all_2025-12/home/home"
+                };
+                var wikiPath = argument ? wikiPages[argument] : "/viewer#wikipedia_en_all_maxi_2026-02/User%3AThe_other_Kiwix_guy/Landing";
+                if (wikiPath === undefined) {
+                    term.echo("wiki: unknown page; use wiki help to list subcommands");
+                    return;
+                }
+                openService(service.url + wikiPath);
+                return;
+            }
+            openService(service.url);
+        }
         cmdParts = command.split(/[ ]+/);
         if (cmdParts[0] == 'less') {
             useLess = true;
@@ -204,6 +303,23 @@ jQuery(document).ready(function($) {
                 return;
             }
         }
+        if (cmdParts[0] === "learngen") {
+            openService("https://lan.jacksovern.xyz");
+            return;
+        }
+        var tailnetService = tailnetServices.find(function(service) {
+            return service.command === cmdParts[0];
+        });
+        if (tailnetService) {
+            tailnetDetection.then(function(available) {
+                if (!available) {
+                    term.echo("Tailnet services aren't reachable from this connection.");
+                    return;
+                }
+                openTailnetService(tailnetService, cmdParts[1]);
+            });
+            return;
+        }
         switch(cmdParts[0]) {
             case 'whois':
                 {{ if .Site.Params.whois.settings.useLess }}
@@ -215,90 +331,26 @@ jQuery(document).ready(function($) {
                 {{ if .Site.Params.misc.settings.useLess }}
                 useLess = true;
                 {{ end }}
-                echoArray(misc);
+                term.echo("checking service status...");
+                tailnetDetection.then(function(available) {
+                    var visibleServices = publicServices.concat(available ? tailnetServices : []);
+                    Promise.all(visibleServices.map(checkStatus)).then(function(statuses) {
+                        var domainWidth = Math.max.apply(null, visibleServices.map(function(service) {
+                            return service.domain.length;
+                        }));
+                        var rows = visibleServices.map(function(service, index) {
+                            return statuses[index] + " " + service.domain.padEnd(domainWidth + 1) + " — " + service.writeup;
+                        }).join("\n");
+                        echoArray([misc[0] + rows + "\n\n" + misc[1]]);
+                    });
+                });
                 break;
             case 'help':
             case '?':
-                term.echo(help);
+                term.echo(helpMessage());
                 break;
-            case 'files':
-                term.echo("loading ...");
-                loading();
-                setTimeout(function(){ window.open("https:\/\/files.jacksovern.xyz", "_blank") }, 700);
-                break;
-            case 'wiki':
-                if (cmdParts.length > 1){
-                    switch(cmdParts[1]){
-                        case 'help':
-                            term.echo("wiki: wiki [page]\n" +
-                                      "    Open a Kiwix-served page.\n\n" +
-                                      "    Arguments:\n" +
-                                      "      arch      archlinux wiki\n" +
-                                      "      home      main page of the wiki\n" +
-                                      "      ifixit    ifixit wiki\n" +
-                                      "      phys      libretexts physics library\n" +
-                                      "      recipes   public domain recipes\n" +
-                                      "      stardew   stardew valley wiki\n" +
-                                      "      voyage    wikivoyage\n" +
-                                      "      xkcd      xkcd comics\n");
-                            break;
-                        case 'home':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz", "_blank") }, 700);
-                            break;
-                        case 'arch':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#archlinux_en_all_maxi_2026-04\/Main_page", "_blank") }, 700);
-                            break;
-                        case 'voyage':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#wikivoyage_en_all_maxi_2026-03\/Wikivoyage%3AOffline_reader_Expedition\/Home_page", "_blank") }, 700);
-                            break;
-                        case 'phys':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#libretexts.org_en_phys_2026-01\/index.html", "_blank") }, 700);
-                            break;
-                        case 'xkcd':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#xkcd.com_en_all_2026-02\/xkcd.com\/", "_blank") }, 700);
-                            break;
-                        case 'recipes':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#publicdomainrecipes.com_en_all_2026-02\/publicdomainrecipes.com", "_blank") }, 700);
-                            break;
-                        case 'stardew':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#stardewvalleywiki_en_all_2026-01\/Stardew_Valley_Wiki", "_blank") }, 700);
-                            break;
-                        case 'ifixit':
-                            term.echo("loading ...");
-                            loading();
-                            setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#ifixit_en_all_2025-12\/home\/home", "_blank") }, 700);
-                            break;
-                    }
-                    break;
-                } else {
-                    term.echo("loading ...");
-                    loading();
-                    setTimeout(function(){ window.open("https:\/\/wiki.jacksovern.xyz\/viewer#wikipedia_en_all_maxi_2026-02\/User%3AThe_other_Kiwix_guy\/Landing", "_blank") }, 700);
-                    break;
-                }
             case 'torrent':
-                term.echo("loading ...");
-                loading();
-                setTimeout(function(){ window.open("https:\/\/torrent.jacksovern.xyz", "_blank") }, 700);
-                break;
-            case 'books':
-                term.echo("loading ...");
-                loading();
-                setTimeout(function(){ window.open("https:\/\/books.jacksovern.xyz", "_blank") }, 700);
+                openService("https://torrent.jacksovern.xyz");
                 break;
             case ':(){:|:&};:':
                 term.echo("nice try");
